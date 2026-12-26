@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.0 — LMB 0.9.1
+
+- Adapt both native DLLs to the 0.9.1 loader and its runtime display controls.
+- Preserve the full-height HUD, controller map alignment and cinematic bar removal at 1920×1200 SDR on Series S.
+- Keep the map correction inside HUD Fix. Each module can be enabled separately.
+- Record a report of ghosting while scrolling the in-game phone. The cause remains unconfirmed.
+
 ## v1.1.1 — Controller map selection
 
 - Align the pause-map reticle with the selected destination on the 1920×1200 Series S layout.

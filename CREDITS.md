@@ -11,3 +11,7 @@ The Series S companion adapts the UI allocation and layout calculations in [hook
 ## Map reticle
 
 The coordinate conversion and map handler checks follow [mapmouse.rs](https://github.com/larp-more-better/larp-more-better/blob/v0.8.1/crates/larp-hle/src/mapmouse.rs) by the LMB contributors (GPL-3.0-or-later). Hamletrs adapted the correction for the Series S 16:10 layout and integrated it into HUD Fix.
+
+## LMB 0.9.1
+
+The native port adapts the boot layout, UI allocation and reticle logic from [LMB v0.9.1](https://github.com/larp-more-better/larp-more-better/tree/v0.9.1) by the LMB contributors (GPL-3.0-or-later). See apps/larp/src/baked_v2.rs, apps/larp/src/native/hooks.rs, tools/larp-hal/src/boot.rs and crates/larp-hle/src/mapmouse.rs. The C++ modules add build checks, opt-in activation, diagnostics and standalone compatibility tests.
