@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0 — Series X and 2560×1600 support
+
+- Recognize native Series S and X sessions at 1920×1200 and 2560×1600.
+- Derive UI allocation and reticle correction from the verified output.
+- Report profile, native output and activation status. Handle longer module paths and launch logs.
+- Forget stale map bindings when the cursor or handler is invalid. Test both module load orders.
+- Add offline coverage for both profiles and reject unsupported outputs including 1280×800.
+
 ## v1.2.0 — LMB 0.9.1
 
 - Adapt both native DLLs to the 0.9.1 loader and its runtime display controls.

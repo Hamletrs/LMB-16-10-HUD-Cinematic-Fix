@@ -1,4 +1,4 @@
-// LMB 16:10 local port 0.9.1 | GPL-3.0-or-later | deferred startup only
+// LMB 16:10 v1.3.0 for LMB 0.9.1 | GPL-3.0-or-later | deferred startup only
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdint.h>
@@ -8,9 +8,10 @@
 #include <wchar.h>
 
 static const char build[] = "build          Xbox Series master (2944a68e7111d7d71efb2dfba3cc9d09972f0b93cbde1743ff5752bcb2fadb7a)";
-static const char mode[] = "resolution     native SDR display mode 1920x1200";
+static const char mode[] = "resolution     native SDR display mode ";
 static const char mapped[] = "mapped at      0x";
-static char session[65537];
+static char session[262145];
+static char reported[24]="unknown";
 
 #include "Port.h"
  // Reopen only this process's redirected stdout. Never use a previous play.log.
@@ -27,14 +28,16 @@ static bool readSession(){
 }
 static const char* inspect(char* data,bool enable){
     uintptr_t base=0;
-    int stage=0; bool seriesS=false;
+    int stage=0;
+    layout={};
+    strcpy_s(reported,"unknown");
     for(char* line=data; *line;){
         char* end=strchr(line,'\n');
-        if(!end) return "SKIP incomplete log";
+        if(!end) return "SKIP incomplete launch log";
         *end=0;
         if(end>line && end[-1]=='\r') end[-1]=0;
         if(!strncmp(line,"build ",6)){
-            if(stage || strcmp(line,build)) return "SKIP title";
+            if(stage || strcmp(line,build)) return "SKIP unknown or duplicate title build";
             stage=1;
         } else if(!strncmp(line,mapped,sizeof(mapped)-1)){
             char* tail=nullptr;
@@ -42,17 +45,28 @@ static const char* inspect(char* data,bool enable){
             if(stage!=1 || strcmp(tail," (preferred 0x140000000)")) return "SKIP mapping line";
             stage=2;
         } else if(!strncmp(line,"console ",8)){
-            if(stage!=2 || seriesS || strcmp(line,"console        Xbox Series S")) return "SKIP console";
-            seriesS=true;
+            if(stage!=2 || layout.profile)return "SKIP duplicate or misplaced console";
+            if(!strcmp(line,"console        Xbox Series S"))layout.profile= 'S';
+            else if(!strcmp(line,"console        Xbox Series X"))layout.profile= 'X';
+            else return "SKIP expected Xbox Series S or X";
+
         } else if(!strncmp(line,"hud ",4) && strstr(line,"virtual stage")){
             return "SKIP virtual HUD";
         } else if(!strncmp(line,"resolution     native SDR",25)){
-            if(stage!=2 || strcmp(line,mode)) return "SKIP resolution";
+            if(stage!=2 || strncmp(line,mode,sizeof(mode)-1))return "SKIP invalid or repeated display mode";
+            auto dims=line+sizeof(mode)-1;
+            if(strlen(dims)<sizeof reported && strspn(dims,"0123456789x")==strlen(dims))
+                strcpy_s(reported,dims);
+            if(!strcmp(dims,"1920x1200")){layout.w=1920;layout.h=1200;}
+            else if(!strcmp(dims,"2560x1600")){layout.w=2560;layout.h=1600;}
+            else return "SKIP unsupported output, expected native 1920x1200 or 2560x1600";
             stage=3;
         }
         line=end+1;
     }
-    return stage==3 && seriesS?installHud(base,enable):"SKIP no confirmed 1920x1200 session";
+    if(stage==2 && layout.profile)return "SKIP no native SDR mode, check if launcher selected a 16:9 fallback";
+    if(stage!=3||!layout.native())return "SKIP no native 1920x1200 or 2560x1600 SDR mode in launch log";
+    return installModule(base,enable);
 }
 static bool localDxgi(){
     HMODULE dx=GetModuleHandleW(L"dxgi.dll");
@@ -65,14 +79,14 @@ static bool localDxgi(){
     return _wcsicmp(path,system)!=0;
 }
 static void start(HMODULE mod){
-    if(!host()) return;
-    wchar_t path[MAX_PATH];
-    DWORD n=GetModuleFileNameW(mod,path,MAX_PATH);
-    if(!n || n>=MAX_PATH-10) return;
-    wcscpy_s(path+n,MAX_PATH-n,L".enable");
+    if(!GetModuleHandleW(L"larp_runtime.dll"))return;
+    static wchar_t path[32768];
+    DWORD n=GetModuleFileNameW(mod,path,32768);
+    if(!n || n>=32768-10) return;
+    wcscpy_s(path+n,32768-n,L".enable");
     DWORD attr=GetFileAttributesW(path);
     bool enable=attr!=INVALID_FILE_ATTRIBUTES && !(attr&FILE_ATTRIBUTE_DIRECTORY);
-    wcscpy_s(path+n,MAX_PATH-n,L".log");
+    wcscpy_s(path+n,32768-n,L".log");
     HANDLE log=CreateFileW(path,FILE_APPEND_DATA,FILE_SHARE_READ,nullptr,OPEN_ALWAYS,
                             FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
     if(log==INVALID_HANDLE_VALUE) return;
@@ -81,7 +95,8 @@ static void start(HMODULE mod){
        fi.dwFileAttributes&FILE_ATTRIBUTE_REPARSE_POINT){ CloseHandle(log); return; }
     wchar_t value[64];
     const char* msg;
-    if(GetEnvironmentVariableW(L"LARP_EXPERIMENTAL_VIRTUAL_HUD",value,64) ||
+    if(!host())msg="SKIP unrecognized executable or runtime, requires native LMB 0.9.1";
+    else if(GetEnvironmentVariableW(L"LARP_EXPERIMENTAL_VIRTUAL_HUD",value,64) ||
        GetEnvironmentVariableW(L"LARP_HUD_PLACEMENT",value,64))
         msg="SKIP native HUD override";
     else if(GetEnvironmentVariableW(L"LARP_HUD_SCALE",value,64)) msg="SKIP HUD scale override";
@@ -91,11 +106,11 @@ static void start(HMODULE mod){
 #ifndef HUD
     else if(GetEnvironmentVariableW(L"LARP_NO_LETTERBOX",value,64)||GetEnvironmentVariableW(L"LARP_ULTRAWIDE_LETTERBOX",value,64))msg="SKIP explicit letterbox mode";
 #endif
-    else msg=readSession()?inspect(session,enable):"SKIP stdout unavailable";
+    else msg=readSession()?inspect(session,enable):"SKIP launch log unavailable or too large, use native launcher";
     SYSTEMTIME t; GetSystemTime(&t);
-    char line[256];
-    int len=sprintf_s(line,"%04u-%02u-%02uT%02u:%02u:%02uZ pid=%lu " COMPONENT " LMB 0.9.1 %s\r\n",
-        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,GetCurrentProcessId(),msg);
+    char line[384];
+    int len=sprintf_s(line,"%04u-%02u-%02uT%02u:%02u:%02uZ pid=%lu " COMPONENT " v1.3.0 LMB 0.9.1 profile=%c output=%s %s\r\n",
+        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,GetCurrentProcessId(),layout.profile?layout.profile:'?',reported,msg);
     DWORD written;
     if(len>0) WriteFile(log,line,len,&written,nullptr);
     CloseHandle(log);

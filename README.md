@@ -2,22 +2,24 @@
 
 ### For Larp More Better (LMB)
 
-**v1.2.0 · LMB 0.9.1 · Series S · 1920×1200 SDR · Windows x64**
+**v1.3.0 · LMB 0.9.1 · Series S and Series X · 1920×1200 and 2560×1600 SDR · Windows x64**
 
-[**Download both fixes**](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.2.0/LMB-1610-Cinematic-HUD-Fix-v1.2.0-win64.zip) · [SHA-256](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.2.0/LMB-1610-Cinematic-HUD-Fix-v1.2.0-win64.zip.sha256) · [Installation](#install) · [Release notes](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.2.0)
+[**Download v1.3.0 for Windows x64**](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.3.0/LMB-1610-Cinematic-HUD-Fix-v1.3.0-win64.zip) · [SHA-256](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.3.0/LMB-1610-Cinematic-HUD-Fix-v1.3.0-win64.zip.sha256) · [Installation](#install) · [Compatibility](#compatibility) · [Technical notes](docs/TECHNICAL.md)
 
 Two independent native DLLs for 16:10 displays. Install both or choose just the fix you need.
 
 | Module | What changes |
 | --- | --- |
 | **Cinematic Fix** | Removes the broken black bars in cutscenes. Subtitles remain visible in the example below. |
-| **HUD Fix** · Series S profile | Gives the minimap, status bars, prompts, pause map and menus the full 1200-pixel height. Aligns the controller reticle with the selected map destination. |
+| **HUD Fix** | Gives the minimap, status bars, prompts, pause map and menus the full display height. Aligns the controller reticle with the selected map destination. |
 
-**Using LMB 0.8.1?** Download [v1.1.1](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.1.1). The two builds target different loaders.
+**Using LMB 0.8.1?** Download [v1.1.1](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.1.1). For the previous LMB 0.9.1 package, see [v1.2.0](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.2.0).
 
 ## Before and after
 
 These screenshots illustrate the original fixes on LMB 0.8.1.
+
+The map reticle moves up by 60 pixels at 1920×1200 and 80 pixels at 2560×1600. The game still handles input and waypoint selection.
 
 A centered 1920×1080 interface leaves **60 pixels above and 60 below** on a 1920×1200 display. HUD Fix uses the full height while preserving the game's own margins. Select any screenshot to open it at full size.
 
@@ -59,7 +61,7 @@ Cinematic Fix removes the bars entirely. The two captures show separate playthro
 2. Copy the contents of the ZIP's `mods` folder into the `mods` folder next to `larp.exe`. For just one fix, copy its DLL and matching empty `.enable` file.
 3. Start LMB with native mods enabled. Check each installed DLL in the **Mods** tab and look for `ACTIVE` in its latest log entry.
 
-**Upgrading to LMB 0.9.1** · Replace both older DLLs if you use both fixes. Keep the matching enable files. Remove any standalone map ring plugin. No cache rebuild is needed.
+**Upgrading from an earlier fix** · Replace both older DLLs if you use both fixes. Keep the matching enable files. Remove any standalone map ring plugin. No cache rebuild is needed.
 
 ![Both native DLLs enabled in the LMB Mods tab](docs/images/mods-enabled.png)
 
@@ -81,7 +83,9 @@ Close the game before making changes. Remove one module's `.enable` file to leav
 
 ## Compatibility
 
-**Tested on LMB 0.9.1** with the Series S profile at 1920×1200 SDR on Windows x64. Both modules check the host build, profile and resolution at startup. Avoid competing HUD or letterbox overrides and DXGI proxies. Neither module changes the field of view, internal render resolution, graphics settings or shader caches.
+Both DLLs passed offline tests with Series S and Series X at 1920×1200 and 2560×1600. Live validation of v1.3.0 on those configurations is pending. The previous v1.2.0 was confirmed in game on Series S at 1920×1200. No particular GPU brand is required by the mod.
+
+LMB must report a supported native SDR mode. A 16:10 monitor alone is insufficient. Some launcher settings can select a 16:9 fallback, especially on Series S. LMB 0.9.1 does not expose 1280×800 through this native display path. The modules leave the output, render resolution, FOV and caches unchanged. Avoid overlapping HUD overrides, VI-Ultrawide and DXGI proxies.
 
 **Reported visual issue** · Occasional ghosting or flashes while scrolling the in-game phone. The cause is unknown. To compare, restart with both modules disabled, then try each separately with the same settings.
 
