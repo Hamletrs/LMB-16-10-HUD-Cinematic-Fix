@@ -11,6 +11,9 @@ static void WINAPI mock(Regs*,void*){hits++;}
 #endif
 int wmain(int argc,wchar_t** argv){
     assert(argc==2);
+    engine=Engine::native;
+    sprintf_s(session,"%s\n",legacyBuild);
+    assert(strstr(inspect(session,true),"SKIP unknown"));
     auto file=CreateFileW(argv[1],GENERIC_READ,7,nullptr,OPEN_EXISTING,0,nullptr);
     assert(file!=INVALID_HANDLE_VALUE);
     auto map=CreateFileMappingW(file,nullptr,PAGE_READONLY|SEC_IMAGE_NO_EXECUTE,0,0,nullptr);

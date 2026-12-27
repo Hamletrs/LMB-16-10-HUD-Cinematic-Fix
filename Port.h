@@ -12,9 +12,6 @@ static bool target(BYTE* b){
         ((IMAGE_NT_HEADERS64*)(b+((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.CheckSum==0x777E1D9;
 }
 static BYTE* mainImage(){return (BYTE*)GetModuleHandleW(nullptr);}
-static bool host(){
-    return target(mainImage()) && image((BYTE*)GetModuleHandleW(L"larp_runtime.dll"),0x6B2FDC8B,0x55CD000);
-}
 static bool writable(void* a){
     MEMORY_BASIC_INFORMATION m{};
     return VirtualQuery(a,&m,sizeof m) && m.State==MEM_COMMIT &&

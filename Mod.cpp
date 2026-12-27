@@ -1,4 +1,4 @@
-// LMB 16:10 v1.3.0 for LMB 0.9.1 | GPL-3.0-or-later | deferred startup only
+// LMB 16:10 v1.4.0 for LMB 0.8.1 and 0.9.1 | GPL-3.0-or-later | deferred startup only
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdint.h>
@@ -14,6 +14,7 @@ static char session[262145];
 static char reported[24]="unknown";
 
 #include "Port.h"
+#include "Universal.h"
  // Reopen only this process's redirected stdout. Never use a previous play.log.
 static bool readSession(){
     HANDLE out=GetStdHandle(STD_OUTPUT_HANDLE);
@@ -29,6 +30,8 @@ static bool readSession(){
 static const char* inspect(char* data,bool enable){
     uintptr_t base=0;
     int stage=0;
+    bool nativeStage=false;
+    if(engine==Engine::unknown)return "SKIP unsupported host";
     layout={};
     strcpy_s(reported,"unknown");
     for(char* line=data; *line;){
@@ -37,7 +40,7 @@ static const char* inspect(char* data,bool enable){
         *end=0;
         if(end>line && end[-1]=='\r') end[-1]=0;
         if(!strncmp(line,"build ",6)){
-            if(stage || strcmp(line,build)) return "SKIP unknown or duplicate title build";
+            if(stage || strcmp(line,engine==Engine::legacy?legacyBuild:build)) return "SKIP unknown or duplicate title build";
             stage=1;
         } else if(!strncmp(line,mapped,sizeof(mapped)-1)){
             char* tail=nullptr;
@@ -51,7 +54,8 @@ static const char* inspect(char* data,bool enable){
             else return "SKIP expected Xbox Series S or X";
 
         } else if(!strncmp(line,"hud ",4) && strstr(line,"virtual stage")){
-            return "SKIP virtual HUD";
+            if(engine!=Engine::legacy)return "SKIP virtual HUD";
+            nativeStage=true;
         } else if(!strncmp(line,"resolution     native SDR",25)){
             if(stage!=2 || strncmp(line,mode,sizeof(mode)-1))return "SKIP invalid or repeated display mode";
             auto dims=line+sizeof(mode)-1;
@@ -66,6 +70,7 @@ static const char* inspect(char* data,bool enable){
     }
     if(stage==2 && layout.profile)return "SKIP no native SDR mode, check if launcher selected a 16:9 fallback";
     if(stage!=3||!layout.native())return "SKIP no native 1920x1200 or 2560x1600 SDR mode in launch log";
+    if(engine==Engine::legacy)return legacy::install(base,enable,nativeStage);
     return installModule(base,enable);
 }
 static bool localDxgi(){
@@ -79,7 +84,9 @@ static bool localDxgi(){
     return _wcsicmp(path,system)!=0;
 }
 static void start(HMODULE mod){
-    if(!GetModuleHandleW(L"larp_runtime.dll"))return;
+    auto runtime=(BYTE*)GetModuleHandleW(L"larp_runtime.dll");
+    engine=identify(mainImage(),runtime);
+    if(engine==Engine::unknown&&!runtime)return;
     static wchar_t path[32768];
     DWORD n=GetModuleFileNameW(mod,path,32768);
     if(!n || n>=32768-10) return;
@@ -94,12 +101,30 @@ static void start(HMODULE mod){
     if(!GetFileInformationByHandle(log,&fi) || fi.nNumberOfLinks!=1 ||
        fi.dwFileAttributes&FILE_ATTRIBUTE_REPARSE_POINT){ CloseHandle(log); return; }
     wchar_t value[64];
+#ifdef HUD
+    bool oldMap=false;
+    wchar_t* leaf=wcsrchr(path,L'\\');
+    if(leaf && engine==Engine::legacy){
+        ++leaf;
+        const size_t space=32768-size_t(leaf-path);
+        if(space>=sizeof(L"LMB1610MapRing.dll.enable")/sizeof(wchar_t)){
+            wcscpy_s(leaf,space,L"LMB1610MapRing.dll");
+            if(GetFileAttributesW(path)!=INVALID_FILE_ATTRIBUTES){
+                wcscat_s(leaf,space,L".enable");
+                oldMap=GetFileAttributesW(path)!=INVALID_FILE_ATTRIBUTES;
+            }
+        }
+    }
+#endif
     const char* msg;
-    if(!host())msg="SKIP unrecognized executable or runtime, requires native LMB 0.9.1";
+    if(engine==Engine::unknown)msg="SKIP unsupported executable or runtime";
+#ifdef HUD
+    else if(oldMap)msg="SKIP move the old LMB1610MapRing.dll and its .enable out of mods";
     else if(GetEnvironmentVariableW(L"LARP_EXPERIMENTAL_VIRTUAL_HUD",value,64) ||
        GetEnvironmentVariableW(L"LARP_HUD_PLACEMENT",value,64))
         msg="SKIP native HUD override";
     else if(GetEnvironmentVariableW(L"LARP_HUD_SCALE",value,64)) msg="SKIP HUD scale override";
+#endif
     else if(localDxgi() || GetModuleHandleW(L"VI-Ultrawide.dll") || GetModuleHandleW(L"VI-Ultrawide.asi"))
         msg="SKIP DXGI proxy or VI-Ultrawide";
 
@@ -109,8 +134,9 @@ static void start(HMODULE mod){
     else msg=readSession()?inspect(session,enable):"SKIP launch log unavailable or too large, use native launcher";
     SYSTEMTIME t; GetSystemTime(&t);
     char line[384];
-    int len=sprintf_s(line,"%04u-%02u-%02uT%02u:%02u:%02uZ pid=%lu " COMPONENT " v1.3.0 LMB 0.9.1 profile=%c output=%s %s\r\n",
-        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,GetCurrentProcessId(),layout.profile?layout.profile:'?',reported,msg);
+    int len=sprintf_s(line,"%04u-%02u-%02uT%02u:%02u:%02uZ pid=%lu " COMPONENT " v1.4.0 LMB %s profile=%c output=%s %s\r\n",
+        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,GetCurrentProcessId(),
+        engine==Engine::legacy?"0.8.1":engine==Engine::native?"0.9.1":"unknown",layout.profile?layout.profile:'?',reported,msg);
     DWORD written;
     if(len>0) WriteFile(log,line,len,&written,nullptr);
     CloseHandle(log);

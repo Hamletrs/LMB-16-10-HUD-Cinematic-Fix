@@ -1,27 +1,30 @@
 # LMB 16:10 HUD & Cinematic Fix
 
-**Larp More Better 0.9.1 · Windows x64 · v1.3.0**
+**Larp More Better 0.8.1 and 0.9.1 · Windows x64 · v1.4.0 Universal**
 
 Remove broken black bars in cutscenes, use the full height of your 16:10 display and line up the controller reticle with the destination you select on the pause map.
 
-[**Download v1.3.0 for Windows x64**][zip] · [SHA-256][checksum] · [Release notes][release] · [Install](#install) · [Before and after](#before-and-after)
+[**Download v1.4.0 for Windows x64**][zip] · [SHA-256][checksum] · [Release notes][release] · [Install](#install) · [Before and after](#before-and-after)
 
-[zip]: https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.3.0/LMB-1610-Cinematic-HUD-Fix-v1.3.0-win64.zip
-[checksum]: https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.3.0/LMB-1610-Cinematic-HUD-Fix-v1.3.0-win64.zip.sha256
-[release]: https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.3.0
+[zip]: https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.4.0/LMB-1610-Universal-v1.4.0-win64.zip
+[checksum]: https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/download/v1.4.0/LMB-1610-Universal-v1.4.0-win64.zip.sha256
+[release]: https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.4.0
 
 ## Compatibility
 
-**New in v1.3.0** · Both modules now support the Series X profile alongside Series S and cover both native 16:10 SDR modes in LMB 0.9.1.
+**One download for both versions.** Each DLL detects the LMB build at startup. Install the same files on either version. No version switch or third map plugin is required.
 
-| Native output | LMB profiles | HUD and pause menu | Controller reticle |
+| LMB | Profile | Native SDR output | HUD and controller reticle |
 | --- | --- | --- | --- |
-| 1920×1200 | Series S and X | Full 1200 px height | Moves up 60 px |
-| 2560×1600 | Series S and X | Full 1600 px height | Moves up 80 px |
+| 0.8.1 | Series S | 1920×1200 or 2560×1600 | HUD Fix adjusts the static interface and map ring. |
+| 0.8.1 | Series X | 1920×1200 or 2560×1600 | When the native virtual HUD is detected, LMB handles the HUD and map. The static fallback requires a matching layout. |
+| 0.9.1 | Series S or X | 1920×1200 or 2560×1600 | HUD Fix uses the native display controls and map observers. |
 
-Check the **actual output** in LMB. If the launcher falls back to 16:9, both fixes stay inactive. LMB 0.9.1 does not expose 1280×800 as a native SDR mode for these fixes.
+Cinematic Fix works independently on both versions. Where HUD Fix controls the reticle, it moves the visible ring up by 60 pixels at 1920×1200 or 80 pixels at 2560×1600. The game handles waypoint selection.
 
-**Validation** · Both load orders passed offline checks for all four combinations, including 5,604 vertical cursor positions per order. In-game testing across PCs is still pending for v1.3.0. The mod has no GPU brand requirement. [See the test method and results](docs/TECHNICAL.md).
+If LMB selects a 16:9 fallback, both fixes stay inactive. The native 16:10 path excludes 1280×800.
+
+**Validation** · The maintainer confirmed both DLLs working in game on LMB 0.9.1, Series S at 1920×1200 SDR. Both logs reported ACTIVE. LMB 0.8.1, Series X and 2560×1600 have offline coverage only for this release. [Test details](docs/TECHNICAL.md).
 
 ## Choose your modules
 
@@ -32,23 +35,23 @@ Install either native DLL on its own or use both together.
 | **Cinematic Fix** · `LMB1610CinematicFix.dll` | Removes the cutscene bars that leave narrow strips of the image visible above and below the scene. |
 | **HUD Fix** · `LMB1610Hud.dll` | Places the minimap, status bars and prompts near the screen edges. Expands the pause map and menus, and aligns the controller reticle without changing waypoint coordinates. |
 
-HUD Fix calculates the UI memory it needs for the active profile and resolution. It also stops using an old map cursor when the game replaces it. Neither module changes the output resolution, internal render resolution, field of view, graphics settings or caches. Avoid overlapping HUD overrides, VI-Ultrawide and DXGI proxies.
+HUD Fix calculates the UI memory it needs for the active profile and resolution. Neither module changes the output resolution, internal render resolution, field of view, graphics settings or caches. Avoid overlapping HUD overrides, VI-Ultrawide and DXGI proxies.
 
-**Earlier versions** · Use [v1.1.1 for LMB 0.8.1](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.1.1). The [previous v1.2.0 package for LMB 0.9.1](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.2.0) was confirmed in game on Series S at 1920×1200.
+**Previous packages** · [v1.1.1 for LMB 0.8.1](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.1.1) · [v1.3.0 for LMB 0.9.1](https://github.com/Hamletrs/LMB-16-10-HUD-Cinematic-Fix/releases/tag/v1.3.0)
 
 ## Install
 
 1. Close the game and launcher. Extract the **win64 ZIP** outside the game folder.
-2. Copy the contents of the ZIP's `mods` folder into the `mods` folder next to `larp.exe`. For just one fix, copy its DLL and matching empty `.enable` file.
-3. Start LMB with native mods enabled. Check each installed DLL in the **Mods** tab and look for `ACTIVE` in its latest log entry.
+2. Copy the contents of the ZIP's `mods` folder into the `mods` folder beside `larp-launcher.exe` on 0.8.1 or `larp.exe` on 0.9.1. For just one fix, copy its DLL and matching empty `.enable` file.
+3. Start LMB with native mods enabled. Check each installed DLL in the **Mods** tab and check the latest [log status](#logs-and-removal).
 
-**Upgrading from an earlier fix** · Replace both older DLLs if you use both fixes. Keep the matching enable files. Remove any standalone map ring plugin. No cache rebuild is needed.
+**Upgrading from an earlier fix** · Replace both older DLLs if you use both fixes. Keep the matching enable files. Move the older standalone `LMB1610MapRing.dll` and its matching enable file outside the mods folder. No cache rebuild is needed.
 
 ![Both native DLLs enabled in the LMB Mods tab](docs/images/mods-enabled.png)
 
 ```text
 LMB/
-├── larp.exe
+├── larp-launcher.exe (0.8.1) or larp.exe (0.9.1)
 └── mods/
     ├── LMB1610CinematicFix.dll
     ├── LMB1610CinematicFix.dll.enable
@@ -58,13 +61,15 @@ LMB/
 
 ## Logs and removal
 
-After starting LMB, open the latest entry in each module's `.dll.log` beside its DLL. Version 1.3.0 reports the profile, native output and activation status. It also accepts longer module paths and launch logs.
+After starting LMB, open the latest entry in each module's `.dll.log` beside its DLL. Version 1.4.0 reports the detected LMB version, profile, native output and activation status. It also accepts longer module paths and launch logs.
 
 | Status | What to check |
 | --- | --- |
 | `ACTIVE` | The module applied its fix. Check that the profile and resolution match your session. |
 | `PROBE` | Diagnostics only. Restore the matching empty `.dll.enable` file to activate the fix. |
 | `SKIP` | Read the reason on the same line. Check the LMB build, actual resolution and conflicting mods. |
+| `NATIVE` | LMB 0.8.1 owns the Series X virtual HUD. The plugin avoids a second adjustment. |
+| `ERROR` | Close the game and disable the affected module before restarting. |
 | No new entry | Confirm native mods are enabled and the mods folder is writable. |
 
 Close LMB before changing files. Remove one module's `.enable` file for diagnostics only. To uninstall it, remove its DLL, enable file and log. The other module can stay installed.

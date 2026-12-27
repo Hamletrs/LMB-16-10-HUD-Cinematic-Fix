@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.4.0 — Universal
+
+- Detect supported LMB 0.8.1 and 0.9.1 builds independently in each of the same two DLLs.
+- Support native 1920x1200 and 2560x1600 SDR sessions on recognized Series S and Series X paths.
+- Respect the Series X virtual HUD on 0.8.1. Check for a conflicting standalone map plugin.
+- Restore the static UI layout if reticle installation fails cleanly.
+- Include version, profile and native mode in the startup log.
+
 ## v1.3.0 — Series X and 2560×1600 support
 
 - Recognize native Series S and X sessions at 1920×1200 and 2560×1600.
